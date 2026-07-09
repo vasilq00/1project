@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block title %}Мои покупки - FreshCart IQ{% endblock %}
+
+{% block content %}
+  <section class="page-hero compact">
+    <div>
+      <p class="eyebrow">Мои покупки</p>
+      <h1>История и любимые товары</h1>
+      <p class="muted">
+        Раздел показывает топ продуктов клиента из Loginom и текстовую рекомендацию, подготовленную GigaChat.
+      </p>
+    </div>
+
+    <div class="service-actions">
+      <form method="post" action="/history">
+        <button class="button button-large" type="submit" {% if not user_id %}disabled{% endif %}>
+          Запустить анализ
+        </button>
+      </form>
+      {% if cache_hit is defined and cache_hit is not none %}
+        <span class="cache-badge {% if cache_hit %}is-hit{% else %}is-miss{% endif %}">
+          {% if cache_hit %}Ответ из кэша{% else %}Новый ответ GigaChat{% endif %}
+        </span>
+      {% endif %}
+    </div>
+  </section>
+
+  {% if not user_id %}
+    <section class="empty-state">
+      <h2>Сначала выберите клиента</h2>
+      <p>Введите `user_id` в шапке сайта, после этого можно запускать анализ покупок.</p>
+    </section>
+  {% elif products %}
+    <section class="section-block">
+      <div class="section-heading inline">
+        <div>
+          <p class="eyebrow">Loginom result</p>
+          <h2>Топ-10 товаров клиента #{{ user_id }}</h2>
+        </div>
+        <span class="count-pill">{{ products|length }} позиций</span>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Товар</th>
+              <th>Aisle</th>
+              <th>Department</th>
+              <th>Department RU</th>
+              <th>Order count</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in products %}
+              <tr>
+                <td>{{ loop.index }}</td>
+                <td class="strong-cell">{{ p.product_name|default(p.name|default('Товар')) }}</td>
+                <td>{{ p.aisle|default('-') }}</td>
+                <td>{{ p.department|default('-') }}</td>
+                <td>{{ p.department_rus|default(p.department_ru|default('-')) }}</td>
+                <td>{{ p.order_count|default(p.count|default(p.orders|default('-'))) }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    {% if recommendation %}
+      <section class="section-block">
+        <div class="recommendation-card">
+          <span class="feature-kicker">GigaChat recommendation</span>
+          <h2>Что можно предложить клиенту</h2>
+          <p>{{ recommendation }}</p>
+        </div>
+      </section>
+    {% endif %}
+  {% else %}
+    <section class="empty-state">
+      <h2>Пока нет данных о покупках</h2>
+      <p>Нажмите «Запустить анализ». Если таблица останется пустой, backend должен проверить ответ Loginom для текущего `user_id`.</p>
+    </section>
+  {% endif %}
+{% endblock %}

@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+
+{% block title %}Личный кабинет - FreshCart IQ{% endblock %}
+
+{% block content %}
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow">MVP клиентского аналитического сервиса</p>
+      <h1>Личный кабинет покупателя Instacart</h1>
+      <p class="hero-text">
+        Сервис собирает историю покупок, показывает привычки клиента и превращает результаты Loginom в понятные рекомендации GigaChat.
+      </p>
+
+      <div class="hero-actions">
+        {% if user_id %}
+          <a class="button button-large" href="/history">Посмотреть покупки</a>
+          <a class="button button-secondary button-large" href="/insights">Открыть аналитику</a>
+        {% else %}
+          <form class="hero-login" method="post" action="/login">
+            <label for="hero-user-id">Введите ID клиента</label>
+            <div class="input-row">
+              <input id="hero-user-id" name="user_id" type="number" inputmode="numeric" min="1" placeholder="Например, 42" required>
+              <button class="button button-large" type="submit">Войти</button>
+            </div>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="hero-panel" aria-label="Сводка по сервису">
+      <div class="panel-status">
+        {% if user_id %}
+          <span class="status-dot is-ok"></span>
+          Клиент выбран
+        {% else %}
+          <span class="status-dot"></span>
+          Ожидается user_id
+        {% endif %}
+      </div>
+      <dl class="metric-list">
+        <div>
+          <dt>Разделы</dt>
+          <dd>3</dd>
+        </div>
+        <div>
+          <dt>Сервисы</dt>
+          <dd>3+</dd>
+        </div>
+        <div>
+          <dt>Кэш</dt>
+          <dd>{% if cache_hit is defined and cache_hit is not none %}{% if cache_hit %}hit{% else %}miss{% endif %}{% else %}ready{% endif %}</dd>
+        </div>
+      </dl>
+      <p class="muted">
+        Данные проходят цепочку: user_id -> Loginom -> Flask -> GigaChat -> интерфейс.
+      </p>
+    </div>
+  </section>
+
+  <section class="section-block" aria-labelledby="services-title">
+    <div class="section-heading">
+      <p class="eyebrow">Что доступно клиенту</p>
+      <h2 id="services-title">Умные сервисы в одном кабинете</h2>
+    </div>
+
+    <div class="feature-grid">
+      <a class="feature-card" href="/history">
+        <span class="feature-kicker">Покупки</span>
+        <h3>Топ товаров</h3>
+        <p>История клиента, любимые продукты, отделы и краткая рекомендация на основе прошлых заказов.</p>
+      </a>
+
+      <a class="feature-card" href="/insights#rhythm">
+        <span class="feature-kicker">Ритм</span>
+        <h3>Периодичность заказов</h3>
+        <p>Когда клиент обычно возвращается за продуктами и когда ему может понадобиться следующий заказ.</p>
+      </a>
+
+      <a class="feature-card" href="/insights#forgotten">
+        <span class="feature-kicker">Подсказки</span>
+        <h3>Забытые товары</h3>
+        <p>Продукты, которые раньше часто попадали в корзину, но исчезли из последних заказов.</p>
+      </a>
+    </div>
+  </section>
+
+  <section class="section-block split-block" aria-labelledby="flow-title">
+    <div>
+      <p class="eyebrow">Сценарий MVP</p>
+      <h2 id="flow-title">От идентификатора до рекомендации</h2>
+      <p class="muted">
+        Пользователь вводит `user_id` один раз. Дальше backend может брать его из Flask-сессии и запускать нужные аналитические сервисы без повторного ввода.
+      </p>
+    </div>
+
+    <ol class="flow-list">
+      <li>
+        <strong>Авторизация</strong>
+        <span>Проверка и сохранение `user_id`.</span>
+      </li>
+      <li>
+        <strong>Loginom</strong>
+        <span>REST-сервис возвращает таблицы и метрики.</span>
+      </li>
+      <li>
+        <strong>GigaChat</strong>
+        <span>LLM объясняет выводы обычным языком.</span>
+      </li>
+      <li>
+        <strong>Кэш SQLite</strong>
+        <span>Повторный ответ берется из локального хранилища.</span>
+      </li>
+    </ol>
+  </section>
+
+  {% if recommendation %}
+    <section class="section-block">
+      <div class="recommendation-card">
+        <span class="feature-kicker">Ответ GigaChat</span>
+        <h2>Последняя рекомендация</h2>
+        <p>{{ recommendation }}</p>
+      </div>
+    </section>
+  {% endif %}
+
+  {% if products %}
+    <section class="section-block">
+      <div class="section-heading">
+        <p class="eyebrow">Быстрый просмотр</p>
+        <h2>Товары из последнего анализа</h2>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Товар</th>
+              <th>Отдел</th>
+              <th>Заказов</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in products %}
+              {% if loop.index <= 5 %}
+                <tr>
+                  <td>{{ loop.index }}</td>
+                  <td>{{ p.product_name|default(p.name|default('Товар')) }}</td>
+                  <td>{{ p.department_rus|default(p.department|default('-')) }}</td>
+                  <td>{{ p.order_count|default(p.count|default('-')) }}</td>
+                </tr>
+              {% endif %}
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  {% endif %}
+{% endblock %}

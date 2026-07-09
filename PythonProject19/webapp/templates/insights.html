@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+
+{% block title %}Аналитика - FreshCart IQ{% endblock %}
+
+{% block content %}
+  <section class="page-hero compact">
+    <div>
+      <p class="eyebrow">Аналитика</p>
+      <h1>Покупательские привычки</h1>
+      <p class="muted">
+        На этой странице отображаются новые сервисы: ритм заказов, лучшее время покупки и товары, которые клиент мог забыть.
+      </p>
+    </div>
+
+    <div class="service-actions">
+      {% if user_id %}
+        <span class="user-chip large">Клиент #{{ user_id }}</span>
+      {% else %}
+        <span class="cache-badge">Нужен user_id</span>
+      {% endif %}
+      {% if cache_hit is defined and cache_hit is not none %}
+        <span class="cache-badge {% if cache_hit %}is-hit{% else %}is-miss{% endif %}">
+          {% if cache_hit %}Данные из кэша{% else %}Данные обновлены{% endif %}
+        </span>
+      {% endif %}
+    </div>
+  </section>
+
+  {% if not user_id %}
+    <section class="empty-state">
+      <h2>Аналитика появится после входа</h2>
+      <p>Введите `user_id`, чтобы Flask мог передать его в Loginom-сервисы и получить данные для графиков.</p>
+    </section>
+  {% else %}
+    <section class="insight-grid" aria-label="Текстовые выводы">
+      <article class="insight-card" id="rhythm">
+        <span class="feature-kicker">Сервис 1</span>
+        <h2>Ритм покупок</h2>
+        <p>
+          {% if insights and insights.rhythm %}
+            {{ insights.rhythm.text|default(insights.rhythm.summary|default(insights.rhythm.message|default(insights.rhythm))) }}
+          {% else %}
+            Backend может передать средний интервал между заказами, минимум, максимум и прогноз следующей покупки.
+          {% endif %}
+        </p>
+      </article>
+
+      <article class="insight-card" id="best-time">
+        <span class="feature-kicker">Сервис 2</span>
+        <h2>Лучшее время заказа</h2>
+        <p>
+          {% if insights and insights.best_order_time %}
+            {{ insights.best_order_time.text|default(insights.best_order_time.summary|default(insights.best_order_time.message|default(insights.best_order_time))) }}
+          {% else %}
+            Здесь будет вывод о типичном дне недели и часе, когда клиент чаще всего оформляет заказ.
+          {% endif %}
+        </p>
+      </article>
+
+      <article class="insight-card" id="forgotten">
+        <span class="feature-kicker">Сервис 3</span>
+        <h2>Возможно, забытые товары</h2>
+        <p>
+          {% if insights and insights.forgotten_products %}
+            {{ insights.forgotten_products.text|default(insights.forgotten_products.summary|default(insights.forgotten_products.message|default(insights.forgotten_products))) }}
+          {% else %}
+            Сервис покажет продукты, которые клиент регулярно покупал раньше, но не добавлял в последние корзины.
+          {% endif %}
+        </p>
+      </article>
+    </section>
+
+    {% if recommendation %}
+      <section class="section-block">
+        <div class="recommendation-card">
+          <span class="feature-kicker">Итог GigaChat</span>
+          <h2>Персональная подсказка</h2>
+          <p>{{ recommendation }}</p>
+        </div>
+      </section>
+    {% endif %}
+
+    <section class="section-block" aria-labelledby="charts-title">
+      <div class="section-heading">
+        <p class="eyebrow">Chart.js</p>
+        <h2 id="charts-title">Визуализации по данным Loginom</h2>
+      </div>
+
+      <div class="chart-grid">
+        <article class="chart-card" data-chart-card="rhythm">
+          <div class="chart-heading">
+            <h3>Интервалы между заказами</h3>
+            <span>line</span>
+          </div>
+          <div class="chart-box">
+            <canvas id="rhythmChart" aria-label="График ритма покупок"></canvas>
+            <p class="chart-empty">Нет данных `chart_data.rhythm`.</p>
+          </div>
+        </article>
+
+        <article class="chart-card" data-chart-card="best_order_time">
+          <div class="chart-heading">
+            <h3>День и час заказа</h3>
+            <span>bar</span>
+          </div>
+          <div class="chart-box">
+            <canvas id="bestOrderTimeChart" aria-label="График лучшего времени заказа"></canvas>
+            <p class="chart-empty">Нет данных `chart_data.best_order_time`.</p>
+          </div>
+        </article>
+
+        <article class="chart-card" data-chart-card="forgotten_products">
+          <div class="chart-heading">
+            <h3>Забытые товары</h3>
+            <span>bar</span>
+          </div>
+          <div class="chart-box">
+            <canvas id="forgottenProductsChart" aria-label="График забытых товаров"></canvas>
+            <p class="chart-empty">Нет данных `chart_data.forgotten_products`.</p>
+          </div>
+        </article>
+      </div>
+    </section>
+  {% endif %}
+
+  <script id="chart-data" type="application/json">{{ chart_data|default({})|tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{% endblock %}

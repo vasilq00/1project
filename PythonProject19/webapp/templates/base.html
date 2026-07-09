@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}FreshCart IQ{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  {% set current_path = request.path if request is defined else '/' %}
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="/">
+        <span class="brand-mark" aria-hidden="true">FC</span>
+        <span>
+          <span class="brand-name">FreshCart IQ</span>
+          <span class="brand-subtitle">клиентская аналитика Instacart</span>
+        </span>
+      </a>
+
+      <nav class="main-nav" aria-label="Основная навигация">
+        <a class="nav-link {% if current_path == '/' %}is-active{% endif %}" href="/">Главная</a>
+        <a class="nav-link {% if current_path == '/history' %}is-active{% endif %}" href="/history">Покупки</a>
+        <a class="nav-link {% if current_path == '/insights' %}is-active{% endif %}" href="/insights">Аналитика</a>
+      </nav>
+
+      <div class="account-box">
+        {% if user_id %}
+          <div class="user-chip" title="Текущий клиент">Клиент #{{ user_id }}</div>
+          <form method="post" action="/logout">
+            <button class="button button-ghost" type="submit">Выйти</button>
+          </form>
+        {% else %}
+          <form class="login-form" method="post" action="/login">
+            <label class="sr-only" for="header-user-id">ID клиента</label>
+            <input id="header-user-id" name="user_id" type="number" inputmode="numeric" min="1" placeholder="user_id" required>
+            <button class="button" type="submit">Войти</button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  {% if error %}
+    <div class="page-shell">
+      <div class="notice notice-error" role="alert">
+        <strong>Не удалось выполнить запрос.</strong>
+        <span>{{ error }}</span>
+      </div>
+    </div>
+  {% endif %}
+
+  <main class="page-shell">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="page-shell footer-inner">
+      <span>Loginom REST services</span>
+      <span>Flask</span>
+      <span>GigaChat</span>
+      <span>SQLite cache</span>
+      <span>Amvera-ready MVP</span>
+    </div>
+  </footer>
+
+  {% block scripts %}{% endblock %}
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
